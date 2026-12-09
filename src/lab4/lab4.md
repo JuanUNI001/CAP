@@ -507,6 +507,24 @@ omptarget --> Moving 8192 bytes (tgt:0x000073102c422000) -> (hst:0x00007ffe7cf6f
 * Se observan los tiempos de ejeución:
     * Tiempo del kernel: 0.000117 s. vs 0.000097 s. 
 
+### GPU de NVIDIA
+* Se puede replicar el mismo comportamiento en una GPU de NVIDIA, para ello hay que tener en cuenta dos aspectos:
+1. Compiador a usar el `nvc++`: `nvc++ -o a.out test_collapse4.cpp -mp=gpu -Minfo`
+
+2. La variable de entorno `NVCOMPILER_ACC_NOTIFY` aumenta el nivel de verbosidad del runtime en la ejecución del kernel:
+
+```bash
+(base) garsanca@pixel:~/scratch/garsanca/lab4 $ export NVCOMPILER_ACC_NOTIFY=3
+(base) garsanca@pixel:~/scratch/garsanca/lab4/Best-practices $ ./a.out 
+....
+launch CUDA kernel file=/scratch/garsanca/CAP/src/lab4/Best-practices/test_no_collapse.cpp function=main line=56 device=0 host-threadid=0 num_teams=0 thread_limit=0 kernelname=nvkernel_main_F1L56_4 grid=<<<1,1,1>>> block=<<<128,1,1>>> shmem=0b
+....
+launch CUDA kernel file=/scratch/garsanca/CAP/src/lab4/Best-practices/test_collapse3.cpp function=main line=56 device=0 host-threadid=0 num_teams=0 thread_limit=0 kernelname=nvkernel_main_F1L56_4 grid=<<<2,1,1>>> block=<<<128,1,1>>> shmem=0b
+....
+launch CUDA kernel file=/scratch/garsanca/CAP/src/lab4/Best-practices/test_collapse4.cpp function=main line=56 device=0 host-threadid=0 num_teams=0 thread_limit=0 kernelname=nvkernel_main_F1L56_4 grid=<<<16,1,1>>> block=<<<128,1,1>>> shmem=0b
+```
+
+
 ## Jacobi
 * A continuación se muestra el código del resolutor de Jacobi disponible en el [repositorio](Jacobi/jacobi.c) cuyo [Makefile](Jacobi/Makefile) genera dos ejecutables: **jacobi.host.exe** (versión secuencial) y **jacobi.omp.exe** (versión compilada con OpenMP-target)
 
@@ -543,6 +561,9 @@ while ( error > tol && iter < iter_max ){
     * Dos kernels dependientes
     * Transferencia de datos (minimizar transferencia de datos), **no en cada kernel**
     * Variable *error* del primer kernel debe de actualizarse host-device
+
+
+
 
 # Tareas a realizar por el alumno
 
