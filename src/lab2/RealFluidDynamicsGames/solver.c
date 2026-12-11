@@ -11,6 +11,7 @@ static void add_source(unsigned int n, float * x, const float * s, float dt)
 {
     unsigned int size = (n + 2) * (n + 2);
 
+    #pragma omp parallel for
     for (unsigned int i = 0; i < size; i++) {
         x[i] += dt * s[i];
     }
@@ -31,19 +32,40 @@ static void set_bnd(unsigned int n, boundary b, float * x)
     x[IX(n + 1, n + 1)] = 0.5f * (x[IX(n, n + 1)] + x[IX(n + 1, n)]);
 }
 
-static void lin_solve(unsigned int n, boundary b, float * x, const float * x0, float a, float c)
+static void lin_solve(unsigned int n, boundary b, float *x, const float *x0, float a, float c)
 {
-
-
     for (unsigned int k = 0; k < 20; k++) {
-	for (unsigned int i = 1; i <= n; i++) {
+
+        // Red cells
+        #pragma omp parallel for
+        for (unsigned int i = 1; i <= n; i++) {
             for (unsigned int j = 1; j <= n; j++) {
-                x[IX(i, j)] = (x0[IX(i, j)] + a * (x[IX(i - 1, j)] +
-                                                   x[IX(i + 1, j)] +
-                                                   x[IX(i, j - 1)] +
-                                                   x[IX(i, j + 1)])) / c;
+                if ((i + j) % 2 == 0) {
+                    x[IX(i, j)] =
+                        (x0[IX(i, j)] +
+                         a * (x[IX(i - 1, j)] +
+                              x[IX(i + 1, j)] +
+                              x[IX(i, j - 1)] +
+                              x[IX(i, j + 1)])) / c;
+                }
             }
         }
+
+        // Black cells
+        #pragma omp parallel for
+        for (unsigned int i = 1; i <= n; i++) {
+            for (unsigned int j = 1; j <= n; j++) {
+                if ((i + j) % 2 == 1) {
+                    x[IX(i, j)] =
+                        (x0[IX(i, j)] +
+                         a * (x[IX(i - 1, j)] +
+                              x[IX(i + 1, j)] +
+                              x[IX(i, j - 1)] +
+                              x[IX(i, j + 1)])) / c;
+                }
+            }
+        }
+
         set_bnd(n, b, x);
     }
 }
@@ -61,7 +83,7 @@ static void advect(unsigned int n, boundary b, float * d, const float * d0, cons
 
     float dt0 = dt * n;
 
-
+    #pragma omp parallel for
     for (unsigned int j = 1; j <= n; j++) {
 
     for (unsigned int i = 1; i <= n; i++) {
@@ -94,7 +116,7 @@ static void advect(unsigned int n, boundary b, float * d, const float * d0, cons
 
 static void project(unsigned int n, float *u, float *v, float *p, float *div)
 {
-
+	#pragma opm parallel for
         for (unsigned int j = 1; j <= n; j++) {
     for (unsigned int i = 1; i <= n; i++) {
             div[IX(i, j)] = -0.5f * (u[IX(i + 1, j)] - u[IX(i - 1, j)] +
